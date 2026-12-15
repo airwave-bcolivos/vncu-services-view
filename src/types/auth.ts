@@ -32,3 +32,16 @@ export interface LoginResponse {
   role: string;
   token: string;
 }
+
+export interface ValidateDniPayload {
+  dni: string;
+  names?: string;
+  lastname?: string;
+  secondLastname?: string;
+}
+
+export interface ValidateDniResponse {
+  valid: boolean;
+  identityMatches: boolean;
+  message: string;
+}

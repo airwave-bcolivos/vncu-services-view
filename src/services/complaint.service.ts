@@ -1,5 +1,6 @@
 
 import axios from "axios";
+import { api, sessionHeaders } from "@/lib/axios";
 
 export interface ComplaintPayload {
     userId: string;
@@ -8,6 +9,34 @@ export interface ComplaintPayload {
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+export interface AdminComplaint {
+    complaintId: string;
+    userName: string | null;
+    userRole: "CLIENT" | "TECHNICIAN";
+    title: string;
+    description: string;
+    status: "RECEIVED";
+    createdAt: string | null;
+}
+
+interface AdminComplaintsPage {
+    content: AdminComplaint[];
+    page: number;
+    totalPages: number;
+    totalElements: number;
+    last: boolean;
+}
+
+export async function getUnattendedComplaints(page: number, signal: AbortSignal) {
+    const { data } = await api.get<AdminComplaintsPage>("/api/v1/admin/complaints", {
+        baseURL: API_URL,
+        headers: sessionHeaders(),
+        params: { page },
+        signal,
+    });
+    return data;
+}
 
 export const complaintService = {
     createComplaint: async (data: ComplaintPayload): Promise<void> => {

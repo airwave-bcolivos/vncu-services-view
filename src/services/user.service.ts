@@ -34,6 +34,14 @@ interface ClientProfileResponse extends BaseProfileResponse {
     address?: string | null;
 }
 
+interface TechnicianProfileResponse extends Omit<BaseProfileResponse, "documentType"> {
+    documentTypeName: string;
+    specialty: string;
+    bioDescription: string | null;
+    averageRating: number | null;
+    ratingCount: number;
+}
+
 const mapClientProfile = (data: ClientProfileResponse): UserProfile => ({
     id: data.userId,
     nombre: data.names,
@@ -47,19 +55,19 @@ const mapClientProfile = (data: ClientProfileResponse): UserProfile => ({
     numeroDocumento: data.documentId,
 });
 
-const getTechnicianFallbackProfile = (userId: string): UserProfile => ({
-    id: userId,
-    nombre: localStorage.getItem("vncu_names")?.trim() ?? "",
-    apellido: localStorage.getItem("vncu_lastname")?.trim() ?? "",
-    apellidoMaterno: localStorage.getItem("vncu_second_lastname")?.trim() ?? "",
-    email: localStorage.getItem("vncu_email")?.trim() ?? "",
-    tipoDocumento: localStorage.getItem("vncu_doc_type")?.trim() ?? "",
-    codigoTipoDocumento: localStorage.getItem("vncu_doc_type_code")?.trim() ?? "",
-    numeroDocumento: localStorage.getItem("vncu_doc_id")?.trim() ?? "",
-    especialidad: localStorage.getItem("vncu_specialty")?.trim() ?? "",
-    descripcion: localStorage.getItem("vncu_bio")?.trim() ?? "",
-    averageRating: null,
-    ratingCount: 0,
+const mapTechnicianProfile = (data: TechnicianProfileResponse): UserProfile => ({
+    id: data.userId,
+    nombre: data.names,
+    apellido: data.lastname,
+    apellidoMaterno: data.secondLastname ?? "",
+    email: data.email,
+    tipoDocumento: data.documentTypeName,
+    codigoTipoDocumento: data.documentTypeCode,
+    numeroDocumento: data.documentId,
+    especialidad: data.specialty,
+    descripcion: data.bioDescription ?? "",
+    averageRating: data.averageRating,
+    ratingCount: data.ratingCount,
 });
 
 const getSession = () => {
@@ -90,8 +98,11 @@ export const userService = {
             return mapClientProfile(data);
         }
 
-        // Temporalmente sin GET /api/v1/technicians/{userId} porque el endpoint aún no existe en backend
-        return getTechnicianFallbackProfile(userId);
+        const { data } = await api.get<TechnicianProfileResponse>(
+            `/api/v1/technicians/${encodeURIComponent(userId)}`,
+            { headers: { Accept: "application/json" } }
+        );
+        return mapTechnicianProfile(data);
     },
 
     updateProfile: async (data: UserProfile): Promise<UserProfile> => {

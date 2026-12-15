@@ -158,6 +158,46 @@ export default function Header() {
                                     </>
                                 ) : (
                                     <>
+                                        {role === "ADMIN" && (
+                                            <>
+                                                <MenuLink
+                                                    href="/admin/specialties"
+                                                    title="Gestión de oficios"
+                                                    description="Administra el catálogo de oficios"
+                                                    onClick={closeMenu}
+                                                />
+                                                <MenuLink
+                                                    href="/admin/statistics/users"
+                                                    title="Estadísticas de usuarios"
+                                                    description="Consulta registros de usuarios y MOs"
+                                                    onClick={closeMenu}
+                                                />
+                                                <MenuLink
+                                                    href="/admin/complaints"
+                                                    title="Reclamos"
+                                                    description="Consulta los reclamos sin atender"
+                                                    onClick={closeMenu}
+                                                />
+                                                <MenuLink
+                                                    href="/admin/users"
+                                                    title="Administración de usuarios"
+                                                    description="Consulta usuarios y MOs registrados"
+                                                    onClick={closeMenu}
+                                                />
+                                                <MenuLink
+                                                    href="/admin/jobs"
+                                                    title="Administración de publicaciones"
+                                                    description="Consulta los trabajos publicados"
+                                                    onClick={closeMenu}
+                                                />
+                                                <MenuLink
+                                                    href="/admin/reviews"
+                                                    title="Opiniones y calificaciones"
+                                                    description="Revisa reseñas de usuarios y MOs"
+                                                    onClick={closeMenu}
+                                                />
+                                            </>
+                                        )}
                                         {isClient && (
                                             <>
                                                 <MenuLink
@@ -287,6 +327,7 @@ function MenuLink({
     onClick: () => void;
 }) {
     const icons: Record<string, React.ReactNode> = {
+        "Estadísticas de usuarios": <path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />,
         "Mis solicitudes": (
             <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
         ),

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation"; // Importamos el enrutador de Next.js
+import SpecialtyCatalogStatus from "@/components/jobs/specialty-catalog-status";
+import { useActiveSpecialties } from "@/hooks/use-active-specialties";
 import { authService } from "../../services/auth.service";
 import { RegisterClientPayload, RegisterTechnicianPayload } from "../../types/auth";
 
@@ -14,16 +17,38 @@ type RegisterFormData = RegisterClientPayload & RegisterTechnicianPayload & {
   confirmPassword: string;
 };
 
+type DniCheckStatus = "idle" | "checking" | "valid" | "mismatch" | "invalid" | "error";
+
+interface DniCheckState {
+  status: DniCheckStatus;
+  message: string;
+  checkedKey?: string;
+}
+
+const INITIAL_DNI_CHECK: DniCheckState = {
+  status: "idle",
+  message: "",
+};
+
+const normalizeField = (value?: string) => (value ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+
+const buildCheckKey = (dni: string, names?: string, lastname?: string, secondLastname?: string) =>
+  `${dni.trim()}|${normalizeField(names)}|${normalizeField(lastname)}|${normalizeField(secondLastname)}`;
+
 export default function RegisterForm({ role }: RegisterFormProps) {
+  const catalog = useActiveSpecialties(role === "TECHNICIAN");
   const router = useRouter(); // Inicializamos el enrutador
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error", text: string } | null>(null);
+  const [dniCheck, setDniCheck] = useState<DniCheckState>(INITIAL_DNI_CHECK);
+  const validationSeqRef = useRef(0);
 
   const {
     register,
     handleSubmit,
     watch,
     reset,
+    getValues,
     formState: { errors }
   } = useForm<RegisterFormData>({
     mode: "onChange",
@@ -33,9 +58,88 @@ export default function RegisterForm({ role }: RegisterFormProps) {
   const selectedDocumentType = watch("documentTypeCode");
   const passwordValue = watch("password");
 
+  useEffect(() => {
+    if (selectedDocumentType !== "DNI") {
+      validationSeqRef.current += 1;
+      setDniCheck(INITIAL_DNI_CHECK);
+    }
+  }, [selectedDocumentType]);
+
+  const verifyDni = async (overrideValues?: Partial<RegisterFormData>): Promise<DniCheckState> => {
+    const values = { ...getValues(), ...overrideValues };
+    const docType = values.documentTypeCode;
+    const dni = (values.documentId ?? "").trim();
+
+    if (docType !== "DNI" || !/^[0-9]{8}$/.test(dni)) {
+      setDniCheck(INITIAL_DNI_CHECK);
+      return INITIAL_DNI_CHECK;
+    }
+
+    const key = buildCheckKey(dni, values.names, values.lastname, values.secondLastname);
+    if (dniCheck.checkedKey === key && dniCheck.status !== "idle" && dniCheck.status !== "error" && dniCheck.status !== "checking") {
+      return dniCheck;
+    }
+
+    const requestSeq = ++validationSeqRef.current;
+    setDniCheck({ status: "checking", message: "Validando DNI..." });
+
+    try {
+      const response = await authService.validateDni({
+        dni,
+        names: values.names?.trim(),
+        lastname: values.lastname?.trim(),
+        secondLastname: values.secondLastname?.trim(),
+      });
+
+      if (requestSeq !== validationSeqRef.current) {
+        return dniCheck;
+      }
+
+      let nextState: DniCheckState;
+      if (!response.valid) {
+        nextState = { status: "invalid", message: response.message, checkedKey: key };
+      } else if (!response.identityMatches) {
+        nextState = { status: "mismatch", message: response.message, checkedKey: key };
+      } else {
+        nextState = { status: "valid", message: response.message, checkedKey: key };
+      }
+      setDniCheck(nextState);
+      return nextState;
+    } catch (error: unknown) {
+      if (requestSeq !== validationSeqRef.current) {
+        return dniCheck;
+      }
+      const errorMsg =
+        isAxiosError<{ message?: string }>(error) && error.response?.data?.message
+          ? error.response.data.message
+          : "No se pudo validar el DNI en este momento. Intenta nuevamente.";
+      const errorState: DniCheckState = { status: "error", message: errorMsg };
+      setDniCheck(errorState);
+      return errorState;
+    }
+  };
+
+  const handleIdentityFieldBlur = () => {
+    if (getValues("documentTypeCode") === "DNI" && /^[0-9]{8}$/.test((getValues("documentId") ?? "").trim())) {
+      void verifyDni();
+    }
+  };
+
   const onSubmit = async (data: RegisterFormData) => {
     setIsLoading(true);
     setMessage(null);
+
+    if (data.documentTypeCode === "DNI") {
+      const check = await verifyDni(data);
+      if (check.status !== "valid") {
+        setMessage({
+          type: "error",
+          text: check.message || "El DNI ingresado no es correcto.",
+        });
+        setIsLoading(false);
+        return;
+      }
+    }
 
     const { confirmPassword, ...backendData } = data;
 
@@ -54,11 +158,20 @@ export default function RegisterForm({ role }: RegisterFormProps) {
         };
         await authService.registerClient(payload);
       } else {
-        const payload: RegisterTechnicianPayload = { ...backendData };
+        const payload: RegisterTechnicianPayload = {
+          ...backendData,
+          email: data.email.trim(),
+          names: data.names.trim(),
+          lastname: data.lastname.trim(),
+          secondLastname: data.secondLastname?.trim(),
+          documentId: data.documentId.trim(),
+          bioDescription: data.bioDescription?.trim(),
+        };
         await authService.registerTechnician(payload);
       }
 
       setMessage({ type: "success", text: "¡Registro exitoso! Redirigiendo al inicio de sesión..." });
+      setDniCheck(INITIAL_DNI_CHECK);
       reset();
 
       // Esperamos 1.5 segundos para que el usuario lea el mensaje y luego redirigimos a /login
@@ -66,9 +179,16 @@ export default function RegisterForm({ role }: RegisterFormProps) {
         router.push("/login");
       }, 1500);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      setMessage({ type: "error", text: "Hubo un error al registrar. Verifica los datos o tu conexión al servidor." });
+      const apiMessage =
+        isAxiosError<{ message?: string }>(error) && typeof error.response?.data?.message === "string"
+          ? error.response.data.message
+          : null;
+      setMessage({
+        type: "error",
+        text: apiMessage || "Hubo un error al registrar. Verifica los datos o tu conexión al servidor.",
+      });
       setIsLoading(false);
     }
   };
@@ -92,7 +212,10 @@ export default function RegisterForm({ role }: RegisterFormProps) {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Nombres *</label>
           <input
-            {...register("names", { required: "Los nombres son obligatorios" })}
+            {...register("names", {
+              required: "Los nombres son obligatorios",
+              onBlur: handleIdentityFieldBlur,
+            })}
             type="text"
             className={`w-full p-2 border rounded focus:ring-blue-500 focus:border-blue-500 ${errors.names ? 'border-red-500' : 'border-gray-300'}`}
           />
@@ -101,7 +224,10 @@ export default function RegisterForm({ role }: RegisterFormProps) {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Apellido Paterno *</label>
           <input
-            {...register("lastname", { required: "El apellido paterno es obligatorio" })}
+            {...register("lastname", {
+              required: "El apellido paterno es obligatorio",
+              onBlur: handleIdentityFieldBlur,
+            })}
             type="text"
             className={`w-full p-2 border rounded focus:ring-blue-500 focus:border-blue-500 ${errors.lastname ? 'border-red-500' : 'border-gray-300'}`}
           />
@@ -110,7 +236,10 @@ export default function RegisterForm({ role }: RegisterFormProps) {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Apellido Materno *</label>
           <input
-            {...register("secondLastname", { required: "El apellido materno es obligatorio" })}
+            {...register("secondLastname", {
+              required: "El apellido materno es obligatorio",
+              onBlur: handleIdentityFieldBlur,
+            })}
             type="text"
             className={`w-full p-2 border rounded focus:ring-blue-500 focus:border-blue-500 ${errors.secondLastname ? 'border-red-500' : 'border-gray-300'}`}
           />
@@ -141,12 +270,34 @@ export default function RegisterForm({ role }: RegisterFormProps) {
                   return /^[0-9]{8}$/.test(value) || "El DNI debe tener exactamente 8 números";
                 }
                 return true;
-              }
+              },
+              onBlur: () => {
+                void verifyDni();
+              },
             })}
             type="text"
-            className={`w-full p-2 border rounded focus:ring-blue-500 focus:border-blue-500 ${errors.documentId ? 'border-red-500' : 'border-gray-300'}`}
+            className={`w-full p-2 border rounded focus:ring-blue-500 focus:border-blue-500 ${
+              errors.documentId || dniCheck.status === "invalid" || dniCheck.status === "mismatch" || dniCheck.status === "error"
+                ? 'border-red-500'
+                : dniCheck.status === "valid"
+                ? 'border-green-500'
+                : 'border-gray-300'
+            }`}
           />
           {errors.documentId && <p className="text-red-500 text-xs mt-1">{errors.documentId.message as string}</p>}
+          {!errors.documentId && selectedDocumentType === "DNI" && dniCheck.status !== "idle" && (
+            <p
+              className={`text-xs mt-1 font-medium ${
+                dniCheck.status === "valid"
+                  ? "text-green-600"
+                  : dniCheck.status === "checking"
+                  ? "text-blue-600"
+                  : "text-red-600"
+              }`}
+            >
+              {dniCheck.message}
+            </p>
+          )}
         </div>
       </div>
 
@@ -191,19 +342,17 @@ export default function RegisterForm({ role }: RegisterFormProps) {
       {role === "TECHNICIAN" && (
         <>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Especialidad Principal *</label>
+            <label htmlFor="registration-specialty" className="block text-sm font-medium text-gray-700 mb-1">Especialidad Principal *</label>
             <select
+              id="registration-specialty"
               {...register("specialty", { required: "Debes seleccionar una especialidad" })}
+              disabled={catalog.items.length === 0}
               className={`w-full p-2 border rounded bg-white focus:ring-blue-500 focus:border-blue-500 ${errors.specialty ? 'border-red-500' : 'border-gray-300'}`}
             >
               <option value="">Seleccione especialidad...</option>
-              <option value="GASFITERO">Gasfitero</option>
-              <option value="ELECTRICISTA">Electricista</option>
-              <option value="PINTURA">Pintura</option>
-              <option value="MAESTRO_DE_OBRAS">Maestro de Obras</option>
-              <option value="TECNICO_ELECTRODOMESTICOS">Técnico de Electrodomésticos</option>
-              <option value="LIMPIEZA">Limpieza</option>
+              {catalog.items.map(item => <option key={item.id} value={item.code}>{item.name}</option>)}
             </select>
+            <SpecialtyCatalogStatus {...catalog} count={catalog.items.length} />
             {errors.specialty && <p className="text-red-500 text-xs mt-1">{errors.specialty.message as string}</p>}
           </div>
           <div>
@@ -267,7 +416,7 @@ export default function RegisterForm({ role }: RegisterFormProps) {
 
       <button
         type="submit"
-        disabled={isLoading}
+        disabled={isLoading || (role === "TECHNICIAN" && catalog.items.length === 0)}
         className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded transition-colors disabled:bg-blue-400"
       >
         {isLoading ? "Enviando al servidor..." : "Crear mi cuenta"}

@@ -9,10 +9,11 @@
       <change beforePath="$PROJECT_DIR$/src/app/dashboard/client/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/client/page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/dashboard/technician/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/dashboard/technician/page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/app/login/page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/login/page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/auth/RegisterForm.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/auth/RegisterForm.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/header/header.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/header/header.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/lib/axios.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/axios.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/services/job.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/job.service.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/services/review.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/review.service.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/services/auth.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/auth.service.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/services/complaint.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/complaint.service.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/services/user.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/user.service.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/types/auth.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/types/auth.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -32,23 +33,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.2093221564268655" />
-      <entry key="MS500" value="4.0319479791754524" />
-      <entry key="S2" value="4.724694180781725" />
-      <entry key="S5" value="4.886872737881134" />
-      <entry key="S10" value="4.942921523785992" />
-      <entry key="S30" value="4.980858122889843" />
-      <entry key="S60" value="4.992039476239539" />
-      <entry key="M2" value="5.603557092537575" />
-      <entry key="M5" value="34.285915225511374" />
-      <entry key="M10" value="139.2587772352103" />
-      <entry key="M15" value="255.22966163345686" />
-      <entry key="M30" value="579.0496793749102" />
-      <entry key="H1" value="1089.1452741155633" />
-      <entry key="H2" value="1675.459483940012" />
-      <entry key="H4" value="2159.7090374859813" />
-      <entry key="D1" value="2727.557314202308" />
-      <entry key="W1" value="2844.803592195422" />
+      <entry key="MS100" value="1.0050994126588906" />
+      <entry key="MS500" value="2.364393134841653" />
+      <entry key="S2" value="8.43254806155505" />
+      <entry key="S5" value="16.575060616720577" />
+      <entry key="S10" value="23.63295309487306" />
+      <entry key="S30" value="33.30173266602584" />
+      <entry key="S60" value="39.67938778232584" />
+      <entry key="M2" value="45.974779855546856" />
+      <entry key="M5" value="69.84211828724618" />
+      <entry key="M10" value="160.07941777131418" />
+      <entry key="M15" value="268.7425193696618" />
+      <entry key="M30" value="586.5066289273922" />
+      <entry key="H1" value="1098.7163868223442" />
+      <entry key="H2" value="1694.5906492055444" />
+      <entry key="H4" value="2190.4437172982325" />
+      <entry key="D1" value="2775.0663729580133" />
+      <entry key="W1" value="2896.134062816515" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -70,23 +71,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.1079404464662574" />
-      <entry key="MS500" value="3.9949938918276873" />
-      <entry key="S2" value="4.7138818013293475" />
-      <entry key="S5" value="4.882400598826881" />
-      <entry key="S10" value="4.940660027833299" />
-      <entry key="S30" value="4.980098554959505" />
-      <entry key="S60" value="4.991654564221884" />
-      <entry key="M2" value="5.601300408217647" />
-      <entry key="M5" value="34.20158604888474" />
-      <entry key="M10" value="138.9683465802711" />
-      <entry key="M15" value="254.79095077996854" />
-      <entry key="M30" value="578.386948858617" />
-      <entry key="H1" value="1088.3307655365682" />
-      <entry key="H2" value="1674.5566835350385" />
-      <entry key="H4" value="2158.758742172532" />
-      <entry key="D1" value="2726.5657462990025" />
-      <entry key="W1" value="2843.80480027962" />
+      <entry key="MS100" value="0.950920446801475" />
+      <entry key="MS500" value="2.3166940837362353" />
+      <entry key="S2" value="8.308777127024419" />
+      <entry key="S5" value="16.483943035738577" />
+      <entry key="S10" value="23.575675257122818" />
+      <entry key="S30" value="33.27871037655928" />
+      <entry key="S60" value="39.66686665789748" />
+      <entry key="M2" value="45.9674570093867" />
+      <entry key="M5" value="69.78679983515717" />
+      <entry key="M10" value="159.84876081702143" />
+      <entry key="M15" value="268.36687363444577" />
+      <entry key="M30" value="585.8936772753821" />
+      <entry key="H1" value="1097.9331305321243" />
+      <entry key="H2" value="1693.7053536264307" />
+      <entry key="H4" value="2189.502683674209" />
+      <entry key="D1" value="2774.07642280425" />
+      <entry key="W1" value="2895.135503866724" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -108,7 +109,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "feat/simulation-of-proposal",
+    "git-widget-placeholder": "main",
     "javascript.preferred.runtime.type.id": "node",
     "js.debugger.nextJs.config.created.client": "true",
     "js.debugger.nextJs.config.created.server": "true",
@@ -120,7 +121,7 @@
     "nodejs_package_manager_path": "npm",
     "npm.Next.js: server-side.executor": "Run",
     "settings.editor.selected.configurable": "ml.llm.AcpAgentsConfigurable",
-    "ts.external.directory.path": "C:\\Program Files\\JetBrains\\WebStorm 2026.2.3\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external"
+    "ts.external.directory.path": "C:\\Users\\Bruno\\AppData\\Local\\JetBrains\\WebStorm2026.3\\ts-go-native-preview\\v7.1.0-dev.jetbrains.20261006.2\\node_modules\\@typescript\\typescript-win32-x64\\lib"
   }
 }]]></component>
   <component name="RunManager" selected="npm.Next.js: server-side">
@@ -141,7 +142,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-WS-262.10968.77" />
+        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-WS-263.7307.202" />
       </set>
     </attachedChunks>
   </component>
@@ -159,6 +160,7 @@
       <workItem from="1792120145364" duration="6838000" />
       <workItem from="1793146559579" duration="1242000" />
       <workItem from="1793901890350" duration="15014000" />
+      <workItem from="1797114795936" duration="13880000" />
     </task>
     <servers />
   </component>
