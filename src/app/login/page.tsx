@@ -36,7 +36,9 @@ export default function LoginPage() {
       window.dispatchEvent(new Event("auth-change"));
 
       // 4. Redirigimos según el rol
-      if (response.role === "CLIENT") {
+      if (response.role === "ADMIN") {
+        router.push("/admin/statistics/users");
+      } else if (response.role === "CLIENT") {
         router.push("/dashboard/client");
       } else {
         router.push("/dashboard/technician");

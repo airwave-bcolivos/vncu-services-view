@@ -4,6 +4,8 @@
 import { useState, useEffect, useCallback, useMemo, type FormEvent, type ChangeEvent } from "react";
 import Header from "@/components/header/header";
 import DiagnosticOffersTable from "@/components/jobs/DiagnosticOffersTable";
+import SpecialtyCatalogStatus from "@/components/jobs/specialty-catalog-status";
+import { useActiveSpecialties } from "@/hooks/use-active-specialties";
 import { useCompletedJobSync } from "@/components/jobs/useCompletedJobSync";
 import { ubigeoService, DistritoDto } from "../../../services/ubigeo.service";
 import { jobErrorMessage, jobService, JobPayload, JobFilters, JobDetail } from "../../../services/job.service";
@@ -42,15 +44,6 @@ const INITIAL_RATING: RatingForm = {
     comment: "",
 };
 
-const OFICIOS_DISPONIBLES = [
-    { id: "Electricidad", label: "Electricidad", value: "ELECTRICISTA", icon: "⚡" },
-    { id: "Gasfitería", label: "Gasfitería", value: "GASFITERO", icon: "🚰" },
-    { id: "Pintura", label: "Pintura", value: "PINTURA", icon: "🎨" },
-    { id: "Albañilería", label: "Albañilería", value: "MAESTRO_DE_OBRAS", icon: "🧱" },
-    { id: "Limpieza", label: "Limpieza", value: "LIMPIEZA", icon: "🧹" },
-    { id: "Electrodomésticos", label: "Rep. Electrodomésticos", value: "TECNICO_ELECTRODOMESTICOS", icon: "🔧" },
-];
-
 const FILTROS_INICIALES = {
     createdFrom: "",
     createdTo: "",
@@ -68,6 +61,7 @@ const filterInputClass =
     "block w-full rounded-xl border border-gray-200 bg-white p-2 text-gray-800 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
 
 export default function ClientDashboardPage() {
+    const catalog = useActiveSpecialties();
     const [activeTab, setActiveTab] = useState<DashboardTab>("PUBLICATIONS");
 
     const [isLoading, setIsLoading] = useState(false);
@@ -461,6 +455,11 @@ export default function ClientDashboardPage() {
 
         if (!clientId) {
             setErrorMessage("No se encontró el cliente de la sesión. Inicia sesión nuevamente.");
+            return;
+        }
+
+        if (!catalog.items.some(item => item.code === form.oficio)) {
+            setErrorMessage("Selecciona un oficio activo.");
             return;
         }
 
@@ -887,20 +886,21 @@ export default function ClientDashboardPage() {
                                             Especialidad Requerida *
                                         </label>
 
+                                        <SpecialtyCatalogStatus {...catalog} count={catalog.items.length} />
                                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-                                            {OFICIOS_DISPONIBLES.map((item) => (
+                                            {catalog.items.map((item) => (
                                                 <button
                                                     key={item.id}
                                                     type="button"
-                                                    onClick={() => handleSelectOficio(item.value)}
+                                                    onClick={() => handleSelectOficio(item.code)}
+                                                    aria-pressed={form.oficio === item.code}
                                                     className={`flex flex-col items-center justify-center gap-2 rounded-2xl border p-3.5 text-center transition-all hover:-translate-y-1 ${
-                                                        form.oficio === item.value
+                                                        form.oficio === item.code
                                                             ? "scale-[1.02] border-blue-600 bg-blue-50/70 font-bold text-blue-600 shadow-md ring-2 ring-blue-600/10 dark:border-blue-500 dark:bg-blue-950/50 dark:text-blue-300"
                                                             : "border-gray-200/80 text-gray-600 hover:border-blue-200 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                                                     }`}
                                                 >
-                                                    <span className="text-2xl">{item.icon}</span>
-                                                    <span className="text-xs">{item.label}</span>
+                                                    <span className="break-words text-xs">{item.name}</span>
                                                 </button>
                                             ))}
                                         </div>
@@ -1000,7 +1000,7 @@ export default function ClientDashboardPage() {
                                         </button>
                                         <button
                                             type="submit"
-                                            disabled={isLoading || !clientId}
+                                            disabled={isLoading || !clientId || !catalog.items.some(item => item.code === form.oficio)}
                                             className="rounded-2xl bg-blue-600 px-8 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-blue-700 disabled:opacity-50"
                                         >
                                             {isLoading ? "Publicando..." : "Publicar Solicitud"}
@@ -1039,9 +1039,10 @@ export default function ClientDashboardPage() {
                                 </label>
                             ))}
 
-                            <label className="space-y-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                                <span>Oficio</span>
+                            <div className="space-y-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                <label htmlFor="client-specialty-filter">Oficio</label>
                                 <select
+                                    id="client-specialty-filter"
                                     value={filtros.specialty}
                                     onChange={(e) =>
                                         setFiltros((prev) => ({
@@ -1052,13 +1053,14 @@ export default function ClientDashboardPage() {
                                     className={filterInputClass}
                                 >
                                     <option value="">Todos</option>
-                                    {OFICIOS_DISPONIBLES.map((oficio) => (
-                                        <option key={oficio.value} value={oficio.value}>
-                                            {oficio.label}
+                                    {catalog.items.map((oficio) => (
+                                        <option key={oficio.id} value={oficio.code}>
+                                            {oficio.name}
                                         </option>
                                     ))}
                                 </select>
-                            </label>
+                                <SpecialtyCatalogStatus {...catalog} count={catalog.items.length} />
+                            </div>
 
                             <label className="space-y-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
                                 <span>Estado</span>

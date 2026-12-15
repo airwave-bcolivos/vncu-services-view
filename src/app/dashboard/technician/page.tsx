@@ -4,6 +4,8 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { isAxiosError } from "axios";
 import Header from "@/components/header/header";
+import SpecialtyCatalogStatus from "@/components/jobs/specialty-catalog-status";
+import { useActiveSpecialties } from "@/hooks/use-active-specialties";
 import { useCompletedJobSync } from "@/components/jobs/useCompletedJobSync";
 import { reviewService, type ClientReviewResponse } from "@/services/review.service";
 import { jobErrorMessage, jobService, JobSummary, JobDetail, JobPage, PendingDiagnosticJob } from "@/services/job.service";
@@ -91,7 +93,7 @@ export default function TechnicianDashboard() {
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
     const [districtOptions, setDistrictOptions] = useState<{ id: string; name: string }[]>([]);
-    const [specialtyOptions, setSpecialtyOptions] = useState<string[]>([]);
+    const catalog = useActiveSpecialties();
 
     const size = 9;
 
@@ -123,17 +125,6 @@ export default function TechnicianDashboard() {
                 setJobs(response.content);
                 setTotalPages(response.totalPages);
                 setTotalElements(response.totalElements);
-
-                setSpecialtyOptions((previous) =>
-                    Array.from(
-                        new Set([
-                            ...previous,
-                            ...response.content
-                                .map((job) => job.specialty)
-                                .filter(Boolean),
-                        ])
-                    )
-                );
 
                 setDistrictOptions((previous) => {
                     const options = [...previous];
@@ -585,10 +576,11 @@ export default function TechnicianDashboard() {
 
                             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium">
+                                    <label htmlFor="technician-specialty-filter" className="mb-2 block text-sm font-medium">
                                         Especialidad
                                     </label>
                                     <select
+                                        id="technician-specialty-filter"
                                         value={specialty}
                                         onChange={(e) => {
                                             setSpecialty(e.target.value);
@@ -597,12 +589,13 @@ export default function TechnicianDashboard() {
                                         className={inputClass}
                                     >
                                         <option value="">Todas las especialidades</option>
-                                        {specialtyOptions.map((item) => (
-                                            <option key={item} value={item}>
-                                                {item}
+                                        {catalog.items.map((item) => (
+                                            <option key={item.id} value={item.code}>
+                                                {item.name}
                                             </option>
                                         ))}
                                     </select>
+                                    <SpecialtyCatalogStatus {...catalog} count={catalog.items.length} />
                                 </div>
 
                                 <div>

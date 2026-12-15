@@ -1,7 +1,19 @@
 import { api } from "../lib/axios";
-import { RegisterClientPayload, RegisterTechnicianPayload, LoginPayload, LoginResponse } from "../types/auth";
+import {
+  RegisterClientPayload,
+  RegisterTechnicianPayload,
+  LoginPayload,
+  LoginResponse,
+  ValidateDniPayload,
+  ValidateDniResponse,
+} from "../types/auth";
 
 export const authService = {
+  validateDni: async (data: ValidateDniPayload): Promise<ValidateDniResponse> => {
+    const response = await api.post<ValidateDniResponse>("/api/v1/users/validate-dni", data);
+    return response.data;
+  },
+
   registerClient: async (data: RegisterClientPayload) => {
     const response = await api.post("/api/v1/users/register/client", data);
     return response.data;
